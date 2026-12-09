@@ -1,0 +1,6 @@
+{
+  "name": "WWEC Construction Management",
+  "description": "Project, customer, construction progress, and sequential payment management system for World Wide Engineering & Constructions (Pvt) Ltd.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
