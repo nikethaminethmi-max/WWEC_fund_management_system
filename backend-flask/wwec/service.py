@@ -10,6 +10,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from werkzeug.utils import secure_filename
 
+from .drive_photos import delete_part_photo_from_drive, upload_part_photo_to_drive
 from .errors import ApiError
 from .security import check_password, generate_token, hash_password
 
@@ -413,7 +414,11 @@ class WwecService:
 
         uploaded = []
         for f in files:
-            uploaded.append(_save_part_photo_locally(part_id, f, caption=caption, base_url=base_url))
+            if self.cfg.drive_photos_folder_id:
+                # Production: store in Google Drive (hosting disks are read-only / temporary).
+                uploaded.append(upload_part_photo_to_drive(self.cfg, part_id, f, caption=caption))
+            else:
+                uploaded.append(_save_part_photo_locally(part_id, f, caption=caption, base_url=base_url))
 
         with self.store.tx() as db:
             current = db.get("parts", part_id)
@@ -438,7 +443,14 @@ class WwecService:
             saved = db.save("parts", part)
             dto = part_dto(saved)
 
-        _delete_part_photo_locally(photo_id)
+        if self.cfg.drive_photos_folder_id and "." not in photo_id:
+            # Drive file ids have no extension; local files are named like PART_abc123.jpg
+            try:
+                delete_part_photo_from_drive(self.cfg, photo_id)
+            except ApiError:
+                pass  # the photo is already removed from the part; do not block on Drive cleanup
+        else:
+            _delete_part_photo_locally(photo_id)
         return dto
 
     def reorder_part(self, part_id: str, direction: str) -> list[dict]:
