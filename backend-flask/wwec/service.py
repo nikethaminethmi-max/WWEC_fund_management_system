@@ -10,6 +10,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from werkzeug.utils import secure_filename
 
+from . import cloudinary_photos
 from .drive_photos import delete_part_photo_from_drive, upload_part_photo_to_drive
 from .errors import ApiError
 from .security import check_password, generate_token, hash_password
@@ -414,8 +415,10 @@ class WwecService:
 
         uploaded = []
         for f in files:
-            if self.cfg.drive_photos_folder_id:
-                # Production: store in Google Drive (hosting disks are read-only / temporary).
+            if cloudinary_photos.is_configured(self.cfg):
+                # Production (recommended): Cloudinary. Hosting disks are read-only / temporary.
+                uploaded.append(cloudinary_photos.upload_part_photo(self.cfg, part_id, f, caption=caption))
+            elif self.cfg.drive_photos_folder_id:
                 uploaded.append(upload_part_photo_to_drive(self.cfg, part_id, f, caption=caption))
             else:
                 uploaded.append(_save_part_photo_locally(part_id, f, caption=caption, base_url=base_url))
@@ -443,12 +446,15 @@ class WwecService:
             saved = db.save("parts", part)
             dto = part_dto(saved)
 
-        if self.cfg.drive_photos_folder_id and "." not in photo_id:
-            # Drive file ids have no extension; local files are named like PART_abc123.jpg
+        if "." not in photo_id and (cloudinary_photos.is_configured(self.cfg) or self.cfg.drive_photos_folder_id):
+            # Cloudinary / Drive ids have no extension; local files are named like PART_abc123.jpg
             try:
-                delete_part_photo_from_drive(self.cfg, photo_id)
+                if cloudinary_photos.is_configured(self.cfg):
+                    cloudinary_photos.delete_part_photo(self.cfg, photo_id)
+                else:
+                    delete_part_photo_from_drive(self.cfg, photo_id)
             except ApiError:
-                pass  # the photo is already removed from the part; do not block on Drive cleanup
+                pass  # the photo is already removed from the part; do not block on remote cleanup
         else:
             _delete_part_photo_locally(photo_id)
         return dto
