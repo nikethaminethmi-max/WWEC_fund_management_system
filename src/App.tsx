@@ -46,6 +46,7 @@ import {
   StaffRoute,
 } from './types/wwec';
 import { formatLKR, getSortedParts } from './utils/projectHelpers';
+import { compressImage } from './lib/image';
 
 interface SetupStatusResponse {
   requiresSetup: boolean;
@@ -472,7 +473,8 @@ export default function App() {
   ) => {
     try {
       const formData = new FormData();
-      files.forEach((file) => formData.append('photos', file));
+      const prepared = await Promise.all(files.map(compressImage));
+      prepared.forEach((file) => formData.append('photos', file));
       if (caption.trim()) {
         formData.append('caption', caption.trim());
       }
