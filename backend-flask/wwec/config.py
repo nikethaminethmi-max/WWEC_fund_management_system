@@ -59,6 +59,9 @@ class Config:
     credentials_file: str = ""
     credentials_json: str = ""
     drive_photos_folder_id: str = ""
+    cloudinary_cloud_name: str = ""
+    cloudinary_api_key: str = ""
+    cloudinary_api_secret: str = ""
     sheets_cache_ttl: int = 20
 
     mail_host: str = ""
@@ -91,6 +94,9 @@ class Config:
             credentials_file=creds_file,
             credentials_json=_get("GOOGLE_SERVICE_ACCOUNT_JSON"),
             drive_photos_folder_id=_get("GOOGLE_DRIVE_PHOTOS_FOLDER_ID", "WWEC_DRIVE_PHOTOS_FOLDER_ID"),
+            cloudinary_cloud_name=_get("CLOUDINARY_CLOUD_NAME"),
+            cloudinary_api_key=_get("CLOUDINARY_API_KEY"),
+            cloudinary_api_secret=_get("CLOUDINARY_API_SECRET"),
             sheets_cache_ttl=int(_get("WWEC_SHEETS_CACHE_TTL_SECONDS", default="20")),
             mail_host=_get("MAIL_HOST", "SPRING_MAIL_HOST"),
             mail_port=int(_get("MAIL_PORT", "SPRING_MAIL_PORT", default="587")),
